@@ -22,7 +22,7 @@ function log(S,s,m){S.log.push({s,m});if(S.log.length>6)S.log.shift()}
 function seatOf(S,u){return S.seats.findIndex(x=>x&&x.uid===u)}
 function newTable(host){return{v:1,phase:'lobby',host,seats:[null,null,null,null],scores:[0,0,0,0],dealer:0,wind:0,hand:0,ack:{},seq:0,log:[],updated:Date.now()}}
 function deal(S){const w=[];for(let k=0;k<34;k++)for(let i=0;i<4;i++)w.push(k);S.wall=shuffle(w);
- S.hands=[[],[],[],[]];S.melds=[[],[],[],[]];S.disc=[[],[],[],[]];
+ S.hands=[[],[],[],[]];S.melds=[[],[],[],[]];S.disc=[[],[],[],[]];S.pond=[];
  for(let r=0;r<13;r++)for(let s=0;s<4;s++)S.hands[s].push(S.wall.pop());
  S.hands.forEach(sortH);S.phase='play';S.result=null;S.lastDisc=null;S.log=[];
  log(S,-1,'Hand '+(S.hand+1)+' begins');drawT(S,S.dealer,false)}
@@ -37,16 +37,23 @@ function claimOpts(S,t){const{k,from}=S.lastDisc,h=S.hands[t],c=counts(h),o=[];
 function turnOpts(S,s){const h=S.hands[s],c=counts(h),w=S.wall.length>0;
  return{win:S.drawn!=null&&!!winShape(h,S.melds[s].length),ankan:w?c.map((n,k)=>n>=4?k:-1).filter(k=>k>=0):[],
   kakan:w?S.melds[s].filter(m=>m.t==='pong'&&c[m.tiles[0]]).map(m=>m.tiles[0]):[]}}
-function discard(S,s,k){if(!take(S.hands[s],k))return false;S.disc[s].push(k);S.lastDisc={k,from:s};S.drawn=null;log(S,s,'discarded '+tname(k));
+/* where a thrown tile lands: anywhere on the felt, clear of the compass, avoiding other tiles where it can */
+function spot(S,k){const P=S.pond||(S.pond=[]);let best=null,bs=-1;
+ for(let t=0;t<60;t++){const x=5+Math.random()*90,y=7+Math.random()*86,ex=(x-50)/25,ey=(y-50)/36;if(ex*ex+ey*ey<1)continue;
+  let d=1e9;for(const p of P){const dx=(p.x-x)/5.2,dy=(p.y-y)/12;d=Math.min(d,dx*dx+dy*dy)}
+  if(d>=1){best={x,y};break}if(d>bs){bs=d;best={x,y}}}
+ if(!best)best={x:5+Math.random()*90,y:7+Math.random()*20};
+ return{k,x:Math.round(best.x*10)/10,y:Math.round(best.y*10)/10,r:Math.round(Math.random()*76-38)}}
+function discard(S,s,k){if(!take(S.hands[s],k))return false;S.disc[s].push(k);(S.pond||(S.pond=[])).push(spot(S,k));S.lastDisc={k,from:s};S.drawn=null;log(S,s,'discarded '+tname(k));
  const elig={};for(let i=1;i<4;i++){const t=(s+i)%4,o=claimOpts(S,t);if(o.length)elig[t]=o}
  if(Object.keys(elig).length){S.stage='claim';S.claim={elig,resp:{},until:Date.now()+CLAIM_MS}}else drawT(S,(s+1)%4,false);return true}
 function claimDone(S,now){return Object.keys(S.claim.elig).every(s=>s in S.claim.resp)||now>=S.claim.until}
 function resolveClaim(S){const{k,from}=S.lastDisc,r=S.claim.resp,R=s=>r[s]&&r[s].kind,order=[1,2,3].map(i=>(from+i)%4);
- for(const s of order)if(R(s)==='win'){S.disc[from].pop();S.hands[s].push(k);sortH(S.hands[s]);return win(S,s,false,from)}
- for(const s of order){const kd=R(s);if(kd==='pong'||kd==='kong'){const n=kd==='pong'?3:4;S.disc[from].pop();take(S.hands[s],k,n-1);
+ for(const s of order)if(R(s)==='win'){S.disc[from].pop();S.pond&&S.pond.pop();S.hands[s].push(k);sortH(S.hands[s]);return win(S,s,false,from)}
+ for(const s of order){const kd=R(s);if(kd==='pong'||kd==='kong'){const n=kd==='pong'?3:4;S.disc[from].pop();S.pond&&S.pond.pop();take(S.hands[s],k,n-1);
   S.melds[s].push({t:kd,tiles:Array(n).fill(k),from});log(S,s,kd+'ed '+tname(k));
   if(kd==='kong')return drawT(S,s,true);S.claim=null;S.turn=s;S.stage='discard';S.drawn=null;return true}}
- const s=(from+1)%4;if(R(s)==='chow'){const a=r[s].opt;S.disc[from].pop();for(const x of[a,a+1,a+2])if(x!==k)take(S.hands[s],x);
+ const s=(from+1)%4;if(R(s)==='chow'){const a=r[s].opt;S.disc[from].pop();S.pond&&S.pond.pop();for(const x of[a,a+1,a+2])if(x!==k)take(S.hands[s],x);
   S.melds[s].push({t:'chow',tiles:[a,a+1,a+2],from});log(S,s,'chowed '+tname(k));S.claim=null;S.turn=s;S.stage='discard';S.drawn=null;return true}
  return drawT(S,(from+1)%4,false)}
 function score(S,s,self){const h=S.hands[s],M=S.melds[s],sh=winShape(h,M.length),L=[];
@@ -195,6 +202,8 @@ function hostMsg(st,d){const now=Date.now();st.hits=st.hits.filter(t=>now-t<5000
   S.ack[st.uid]=d.n;try{act(S,seatOf(S,st.uid),a,st.uid)}catch(e){}commit();drive()}}
 function viewFor(v){const o=JSON.parse(JSON.stringify(S));
  if(o.wall)o.wall=o.wall.map(()=>-1);
+ if(o.disc){const n=o.disc.reduce((a,d)=>a+d.length,0);o.disc=[Array(n).fill(-1),[],[],[]]}
+ if(o.log)o.log=o.log.filter(l=>!/^discarded /.test(l.m));
  if(o.phase==='play'){if(o.hands)o.hands=o.hands.map((h,i)=>i===v?h:h.map(()=>-1));if(o.turn!==v)o.drawn=null;
   if(o.claim&&o.claim.elig){const e={};if(v>=0&&o.claim.elig[v])e[v]=o.claim.elig[v];o.claim.elig=e}}
  return o}
@@ -242,6 +251,10 @@ function plate(s,pos){const sw=seatWind(S,s),n=S.hands?S.hands[s].length:0;
  <div class="sc">${S.scores[s]} pts · ${n} in hand</div><div class="backs">${BACK.repeat(n)}</div><div class="melds">${meldsHTML(s)}</div></div>`}
 let dropTot=null,dropHand=null,dropNow=false,riseSeen='';
 function dropCheck(){const tot=S.disc.reduce((a,d)=>a+d.length,0);dropNow=dropHand===S.hand&&tot>dropTot&&!!S.lastDisc;dropTot=tot;dropHand=S.hand}
+function pondHTML(base){const P=S.pond||[],n=P.length,claim=S.stage==='claim'&&S.lastDisc,ld=S.lastDisc;
+ const from=ld?(ld.from-base+4)%4:0,fx=[0,520,0,-520][from],fy=[560,0,-560,0][from];
+ return `<div class="pond" aria-label="Discarded tiles">${P.map((p,i)=>{const last=i===n-1&&ld&&p.k===ld.k;
+  return `<span class="t pt${last&&claim?' last':''}${last&&dropNow?' land':''}" role="img" aria-label="${tname(p.k)}" title="${tname(p.k)}" style="left:${+p.x||0}%;top:${+p.y||0}%;--r:${+p.r||0}deg${last?`;--fx:${fx}%;--fy:${fy}%`:''}">${FACE[p.k]||''}</span>`}).join('')}</div>`}
 function pool(s,cls){const last=S.lastDisc&&S.lastDisc.from===s&&S.stage==='claim',n=S.disc[s].length,drop=dropNow&&S.lastDisc.from===s&&S.disc[s][n-1]===S.lastDisc.k;
  return `<div class="pool ${cls}">${S.disc[s].map((k,i)=>tile(k,(last&&i===n-1?'last ':'')+(drop&&i===n-1?'drop':''))).join('')}</div>`}
 /* the four walls: 68 stacks, two high, 17 per seat; the dealer's wall is used last */
@@ -263,9 +276,14 @@ function actionsHTML(me){if(me<0)return'<span class="msg">You are watching. Take
   h+='<button class="btn gh" id="hintBtn">Hint</button>';
   return h+'<span class="msg">Your turn: tap a tile to lift it, tap again to discard.</span>'}
  return `<span class="msg">${esc(nameOf(S.turn))} ${S.turn===me?'':'is'} choosing a discard…</span>`}
+/* your tiles stay in whatever order you drag them into; new tiles join at the right-hand end */
+let myOrder=null;const orderKey=()=>code+'|'+S.hand+'|'+mySeat(),turnKey=()=>S.hand+'-'+S.wall.length+'-'+S.turn;
 function handOrder(me){const h=S.hands[me].slice(),out=[];let nk=null;
- if(S.turn===me&&S.stage==='discard'&&S.drawn!=null&&h.includes(S.drawn)){nk=S.drawn;h.splice(h.indexOf(nk),1)}
+ const mine=myOrder&&myOrder.key===orderKey()?myOrder:null;
+ if(S.turn===me&&S.stage==='discard'&&S.drawn!=null&&h.includes(S.drawn)&&!(mine&&mine.turn===turnKey())){nk=S.drawn;h.splice(h.indexOf(nk),1)}
+ if(mine){const left=h.slice(),ord=[];for(const k of mine.order){const i=left.indexOf(k);if(i>=0){ord.push(k);left.splice(i,1)}}ord.push(...left);h.splice(0,h.length,...ord)}
  h.forEach(k=>out.push({k}));if(nk!=null)out.push({k:nk,n:1});return out}
+function setOrder(ks){myOrder={key:orderKey(),turn:turnKey(),order:ks}}
 function resultHTML(me){const r=S.result;let h;
  if(r.type==='draw')h='<h2>The wall ran out</h2><p>No winner this hand. The dealer keeps the deal.</p>';
  else h=`<h2>${esc(nameOf(r.seat))} ${r.seat===me?'win':'wins'}!</h2><p>${r.self?'Self-drawn':'On '+esc(nameOf(r.from))+'’s discard'} · ${r.faan} faan</p>
@@ -284,7 +302,7 @@ function seatsHTML(me){const host=S.host===myId();
   if(host&&!x)b+=ab({type:'bot',seat:i},'Add a bot','gh sm');if(host&&x&&x.bot)b+=ab({type:'unbot',seat:i},'Remove bot','gh sm');
   return `<div class="seat"><span class="wd">${WCH[i]}</span><b>${WN[i]} · ${esc(x?nameOf(i):'Open')}</b><div class="row">${b}</div></div>`}).join('')}</div>
  ${host?ab({type:'start'},'Start the game'):`<p class="msg">${esc((S.seats.find(x=>x&&x.uid===S.host)||{}).name||'The host')} will start the game.</p>`}</div>`}
-function render(){if(!S)return;const me=mySeat(),b=$('#board');
+function render(){if(!S)return;if(drag&&drag.on){drag.later=true;return}const me=mySeat(),b=$('#board');
  $('#tinfo').innerHTML=local?'<span class="msg">Solo practice</span>':`<span class="msg">Table</span> <b class="code">${esc(code||'')}</b>`;
  if(S.phase==='lobby'){b.innerHTML=seatsHTML(me);$('#log').innerHTML='';$('#foot').textContent='';return}
  const base=me>=0?me:0,at=i=>(base+i)%4;
@@ -295,11 +313,11 @@ function render(){if(!S)return;const me=mySeat(),b=$('#board');
   hand=`<div class="melds mymelds">${meldsHTML(me)}</div><div class="hand" role="group" aria-label="Your hand">${handOrder(me).map((x,i)=>`<button class="t ${i===sel?'sel':''} ${x.n?'new':''} ${x.n&&rise?'rise':''}${dl(i)}" data-h="${i}" data-k="${x.k}" aria-label="${tname(x.k)}${x.n?', just drawn':''}" title="${tname(x.k)}"${can?'':'tabindex="-1"'}>${FACE[x.k]}</button>`).join('')}</div>`}
  const ld=S.stage==='claim'&&S.lastDisc?`<div class="ld">${tile(S.lastDisc.k)}</div>`:'';
  b.innerHTML=plate(at(2),'top')+plate(at(3),'left')+plate(at(1),'right')+
-  `<div class="mid"><div class="court">${wallSide(at(2),2)}${wallSide(at(3),3)}<div class="in">${pool(at(2),'pt')}${pool(at(3),'pl2')}${pool(at(1),'pr')}${pool(at(0),'pb')}
+  `<div class="mid"><div class="court">${wallSide(at(2),2)}${wallSide(at(3),3)}<div class="in">${pondHTML(base)}
   <div class="ctr">${dialHTML(base)}<span class="msg"><b>${S.wall.length}</b> tiles left · ${WN[S.wind]} round, hand ${S.hand+1}</span>${ld}</div></div>${wallSide(at(1),1)}${wallSide(at(0),0)}</div></div>
-  <div class="me">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span></div>`:''}
+  <div class="me">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span><span class="dragtip msg">Drag tiles to rearrange</span>${myOrder&&myOrder.key===orderKey()?'<button class="btn gh sm" id="sortBtn">Sort</button>':''}</div>`:''}
   <div class="acts">${S.phase==='play'?actionsHTML(me):''}</div>${hand}</div>`+(S.phase==='end'?resultHTML(me):'');
- $('#log').innerHTML=S.log.map(l=>`<span>${l.s>=0?esc(nameOf(l.s))+' ':''}${esc(l.m)}</span>`).join('');
+ $('#log').innerHTML=S.log.filter(l=>!/^discarded /.test(l.m)).map(l=>`<span>${l.s>=0?esc(nameOf(l.s))+' ':''}${esc(l.m)}</span>`).join('');
  tick()}
 function tick(){const cd=$('#cd');if(cd&&S&&S.claim)cd.textContent=Math.max(0,Math.ceil((S.claim.until-Date.now())/1000))+'s';
  const f=$('#foot');if(!f||!S||local)return;
@@ -307,6 +325,27 @@ function tick(){const cd=$('#cd');if(cd&&S&&S.claim)cd.textContent=Math.max(0,Ma
  if(stale){const m='Waiting for the host to reconnect…';if(f.textContent!==m)f.textContent=m;return}
  const m=amHost()&&S.phase!=='lobby'?'You are hosting: keep this page open so the game can run.':'';if(f.innerHTML!==m)f.textContent=m}
 setInterval(tick,500);
+/* drag to rearrange: press a tile and slide it; works with mouse and touch. Shift+arrow keys move the focused tile. */
+let drag=null,dragEnd=0;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.hand button.t');if(!el||e.button>0||!S||S.phase!=='play')return;
+ drag={el,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,later:false}});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;
+ if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.on=true;const r=d.el.getBoundingClientRect();
+  d.dx=e.clientX-r.left;d.dy=e.clientY-r.top;d.ghost=d.el.cloneNode(true);d.ghost.removeAttribute('data-h');d.ghost.className='t dragghost';
+  d.ghost.style.cssText=`--w:${r.width}px;width:${r.width}px;left:${r.left}px;top:${r.top}px`;document.body.appendChild(d.ghost);d.el.classList.add('dragging');sel=-1;
+  try{d.el.setPointerCapture(e.pointerId)}catch(x){}}
+ e.preventDefault();d.ghost.style.left=(e.clientX-d.dx)+'px';d.ghost.style.top=(e.clientY-d.dy)+'px';
+ const hand=d.el.parentElement;let best=null,bd=1e9;
+ for(const t of hand.querySelectorAll('button.t')){if(t===d.el)continue;const r=t.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dd=Math.hypot(e.clientX-cx,(e.clientY-cy)*1.6);if(dd<bd){bd=dd;best={t,after:e.clientX>cx}}}
+ if(best){const ref=best.after?best.t.nextSibling:best.t;if(ref!==d.el&&ref!==d.el.nextSibling)hand.insertBefore(d.el,ref)}},{passive:false});
+function dragStop(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.on)return;
+ d.ghost.remove();d.el.classList.remove('dragging');dragEnd=Date.now();
+ if(S&&S.phase==='play'&&mySeat()>=0){setOrder([...d.el.parentElement.querySelectorAll('button.t')].map(t=>+t.dataset.k));sfx('tick')}render()}
+document.addEventListener('pointerup',dragStop);document.addEventListener('pointercancel',dragStop);
+document.addEventListener('click',e=>{if(Date.now()-dragEnd<350&&e.target.closest('.hand')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.hand button.t');if(!el||!e.shiftKey||!/^Arrow(Left|Right)$/.test(e.key)||!S)return;
+ e.preventDefault();const ho=handOrder(mySeat()).map(x=>x.k),i=+el.dataset.h,j=i+(e.key==='ArrowLeft'?-1:1);if(j<0||j>=ho.length)return;
+ [ho[i],ho[j]]=[ho[j],ho[i]];setOrder(ho);if(sel===i)sel=j;render();const nb=document.querySelector(`.hand [data-h="${j}"]`);nb&&nb.focus()});
 /* the wash: face-down tiles swirl over the felt, gather into four walls, then the hand deals in */
 let dealStart=0,washT=0;const WASH_MS=2500,calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function newHand(){sfx('shuffle');if(calm())return;dealStart=Date.now();wash()}
@@ -450,6 +489,7 @@ document.addEventListener('click',e=>{const t=e.target;
   if(turnOpts(S,me).win){toast('Your hand is complete: press Mahjong! to win.');return}
   const k=pickDiscard(S,me),ho=handOrder(me);let i=-1;for(let j=ho.length-1;j>=0;j--)if(ho[j].k===k){i=j;break}
   sel=i;render();toast('Hint: throw the '+tname(k)+'. It is the tile helping you least. Tap it again to discard.');const nb=document.querySelector(`[data-h="${i}"]`);nb&&nb.focus();return}
+ if(t.closest('#sortBtn')){myOrder=null;render();return}
  if(t.closest('#copyCode')&&code){const u=inviteURL(code);if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Mahjong Night',text:'Join my mahjong table',url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>toast('Invite link copied'),()=>toast('Invite link: '+u));return}});
 let nameCb=null;
 function myName(){try{return cleanName(localStorage.getItem('mjname'))}catch(e){return''}}

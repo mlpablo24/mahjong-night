@@ -265,6 +265,23 @@ button.t.sel{filter:drop-shadow(0 14px 10px #0009)}
 #nameIn,#ndIn{text-transform:none;letter-spacing:0;width:14em;max-width:100%}
 .ndbox{width:min(420px,100%);display:grid;gap:14px}.ndbox h2{font-size:24px}.ndbox p{margin:0}#ndIn{width:100%}
 .privacy{max-width:760px;margin:28px auto 8px;text-align:center;font-size:13px;opacity:.75}
+/* one shared discard pile, scattered across the felt */
+.in{display:block;position:relative;height:clamp(250px,32vw,340px)}
+.in .ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.pond{position:absolute;inset:0}
+.in .ctr .msg{background:#062c25b3;padding:2px 10px;border-radius:999px;box-shadow:0 0 12px 6px #062c2580}
+.pt{position:absolute;--w:27px;transform:translate(-50%,-50%) rotate(var(--r));z-index:1}
+.pt.last{z-index:2}
+.pt.land{animation:land .5s cubic-bezier(.2,.8,.3,1.05)}
+@keyframes land{from{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) rotate(calc(var(--r) + 220deg)) scale(1.3);opacity:0}25%{opacity:1}to{transform:translate(-50%,-50%) rotate(var(--r))}}
+/* drag to rearrange your hand */
+.hand button.t{touch-action:none}
+.hand button.t.dragging{opacity:.25}
+.dragghost{position:fixed;z-index:100;pointer-events:none;margin:0;transform:scale(1.12) rotate(-4deg);filter:drop-shadow(0 16px 12px #000a)}
+.dragtip{font-size:12px;opacity:.75}
+#sortBtn{min-height:30px;padding:0 12px;font-size:13px}
+@media(max-width:760px){.in{height:250px}.pt{--w:18px}.dragtip{display:none}}
+@media(prefers-reduced-motion:reduce){.pt.land{animation:none}}
 </style></head><body>
 <header class="bar"><h1><span class="t" id="logo"></span>Mahjong Night</h1>
  <span id="tinfo" class="row"></span>
