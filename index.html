@@ -282,6 +282,23 @@ button.t.sel{filter:drop-shadow(0 14px 10px #0009)}
 #sortBtn{min-height:30px;padding:0 12px;font-size:13px}
 @media(max-width:760px){.in{height:250px}.pt{--w:18px}.dragtip{display:none}}
 @media(prefers-reduced-motion:reduce){.pt.land{animation:none}}
+/* the whole table always fits the window: the stage is laid out at a set width, then app.js scales it to fit below the header (laying it out wider, with bigger hand tiles, when it has to shrink).
+   Rows that fill up as the hand goes on (claimed sets, the Sort button, claim buttons, a shorter hand on phones) keep their space from the start, so the table never changes height. */
+.game{padding-top:6px}
+.fit{position:relative;margin:0 auto 34px}
+.fit>.stage{margin:0;transform-origin:0 0;container-type:inline-size;max-width:none}
+.hand{--w:min(calc(54px*var(--hb,1)),calc((100cqw - 80px)/15.5))}
+.pl .melds{min-height:calc(var(--w)*4/3)}
+.mymelds{min-height:calc(var(--w)*4/3)}
+.me>.who{min-height:32px}
+.log{min-height:46px;align-content:flex-start}
+.game{overflow-x:clip}
+@media(max-width:760px){.hand{--w:min(38px,calc((100cqw - 110px)/7.35));min-height:calc(56px + var(--w)*3.67);align-content:flex-end}.fit{margin-bottom:30px}
+ .pl .melds{--w:min(11px,calc((100cqw - 152px)/18));column-gap:4px;min-height:calc(var(--w)*8/3 + var(--w)*.7 + 4px)}
+ .pl .meld{position:relative}.pl .meld .t:nth-child(4){position:absolute;left:calc(var(--w) + 1px);top:calc(var(--w)*-.4)}
+ .acts{min-height:142px;align-content:center;gap:6px}.acts .btn{padding:0 12px}.acts .t{--w:15px}.acts .msg{font-size:14px;line-height:1.35}
+ .pl{position:relative}.pl .dl{position:absolute;top:-9px;right:-6px;box-shadow:0 2px 6px #0008}
+ .rh{--w:26px}.rh>span.hs{flex-wrap:wrap;justify-content:center;row-gap:calc(var(--w)*.7)}.rh .melds{--w:22px!important}}
 </style></head><body>
 <header class="bar"><h1><span class="t" id="logo"></span>Mahjong Night</h1>
  <span id="tinfo" class="row"></span>
@@ -400,7 +417,7 @@ button.t.sel{filter:drop-shadow(0 14px 10px #0009)}
  <section><h3>Honour key</h3><div class="ex" data-tiles="27,28,29,30|31,32,33"></div><p>East South West North · Red Green White</p></section>
 </aside>
 <section class="game" id="game" hidden>
- <div class="stage"><div class="board" id="board"></div><div class="fx" id="fx" aria-hidden="true"></div></div>
+ <div class="fit" id="fit"><div class="stage"><div class="board" id="board"></div><div class="fx" id="fx" aria-hidden="true"></div></div></div>
  <div class="log" id="log"></div>
  <p class="note" style="text-align:center" id="foot"></p>
 <p class="note privacy">No accounts and no tracking. Your name is kept in your own browser and only shared with the people at your table. Players connect directly, browser to browser (like a video call), so the people at a table can see each other’s internet address.</p>

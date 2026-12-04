@@ -304,7 +304,7 @@ function seatsHTML(me){const host=S.host===myId();
  ${host?ab({type:'start'},'Start the game'):`<p class="msg">${esc((S.seats.find(x=>x&&x.uid===S.host)||{}).name||'The host')} will start the game.</p>`}</div>`}
 function render(){if(!S)return;if(drag&&drag.on){drag.later=true;return}const me=mySeat(),b=$('#board');
  $('#tinfo').innerHTML=local?'<span class="msg">Solo practice</span>':`<span class="msg">Table</span> <b class="code">${esc(code||'')}</b>`;
- if(S.phase==='lobby'){b.innerHTML=seatsHTML(me);$('#log').innerHTML='';$('#foot').textContent='';return}
+ if(S.phase==='lobby'){b.innerHTML=seatsHTML(me);$('#log').innerHTML='';$('#foot').textContent='';fit();return}
  const base=me>=0?me:0,at=i=>(base+i)%4;
  sounds();dropCheck();
  const dt=Date.now()-dealStart,dl=i=>dt<WASH_MS+1600?` deal" style="--dd:${WASH_MS-200+i*70-dt}ms`:'';
@@ -318,13 +318,27 @@ function render(){if(!S)return;if(drag&&drag.on){drag.later=true;return}const me
   <div class="me">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span><span class="dragtip msg">Drag tiles to rearrange</span>${myOrder&&myOrder.key===orderKey()?'<button class="btn gh sm" id="sortBtn">Sort</button>':''}</div>`:''}
   <div class="acts">${S.phase==='play'?actionsHTML(me):''}</div>${hand}</div>`+(S.phase==='end'?resultHTML(me):'');
  $('#log').innerHTML=S.log.filter(l=>!/^discarded /.test(l.m)).map(l=>`<span>${l.s>=0?esc(nameOf(l.s))+' ':''}${esc(l.m)}</span>`).join('');
- tick()}
+ tick();fit()}
 function tick(){const cd=$('#cd');if(cd&&S&&S.claim)cd.textContent=Math.max(0,Math.ceil((S.claim.until-Date.now())/1000))+'s';
  const f=$('#foot');if(!f||!S||local)return;
  const stale=!amHost()&&S.phase!=='lobby'&&!(hostConn&&hostConn.open);
  if(stale){const m='Waiting for the host to reconnect…';if(f.textContent!==m)f.textContent=m;return}
  const m=amHost()&&S.phase!=='lobby'?'You are hosting: keep this page open so the game can run.':'';if(f.innerHTML!==m)f.textContent=m}
 setInterval(tick,500);
+/* fit the table to the window: lay the stage out at up to 1180px wide (1400px when shrunk), then scale it down until it fits
+   under the header, so nothing is cut off and nobody needs to zoom. Phones keep full size and may scroll down. */
+function fit(){const g=$('#game'),box=$('#fit'),st=box&&box.firstElementChild;if(!st||g.hidden)return;
+ const cs=getComputedStyle(g),aw=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(aw<=0)return;
+ const ah=innerHeight-$('.bar').offsetHeight-parseFloat(cs.paddingTop)-30,layH=w=>{st.style.width=w+'px';return st.offsetHeight};
+ let w=Math.min(1180,aw),s=1;st.style.setProperty('--hb','1');
+ if(!matchMedia('(max-width:760px)').matches){s=Math.min(1,ah/layH(w));
+  /* when the table has to shrink, lay it out wider and give the hand bigger tiles, so your own tiles stay large on screen */
+  for(let i=0;i<2&&s<1;i++){const t=Math.max(s,.35);st.style.setProperty('--hb',Math.min(1.45,1/t).toFixed(3));w=Math.min(1400,aw/t);s=Math.min(1,ah/layH(w),aw/w)}}
+ else layH(w);
+ s=Math.max(.35,s);const h=st.offsetHeight;
+ st.style.transform=s<1?`scale(${s})`:'';box.style.width=(w*s)+'px';box.style.height=(h*s)+'px'}
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit());ro.observe($('#fit').firstElementChild);ro.observe($('#game'))}
+window.addEventListener('resize',fit);
 /* drag to rearrange: press a tile and slide it; works with mouse and touch. Shift+arrow keys move the focused tile. */
 let drag=null,dragEnd=0;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.hand button.t');if(!el||e.button>0||!S||S.phase!=='play')return;
