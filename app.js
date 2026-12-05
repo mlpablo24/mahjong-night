@@ -37,13 +37,13 @@ function claimOpts(S,t){const{k,from}=S.lastDisc,h=S.hands[t],c=counts(h),o=[];
 function turnOpts(S,s){const h=S.hands[s],c=counts(h),w=S.wall.length>0;
  return{win:S.drawn!=null&&!!winShape(h,S.melds[s].length),ankan:w?c.map((n,k)=>n>=4?k:-1).filter(k=>k>=0):[],
   kakan:w?S.melds[s].filter(m=>m.t==='pong'&&c[m.tiles[0]]).map(m=>m.tiles[0]):[]}}
-/* where a thrown tile lands: anywhere on the felt, clear of the compass, avoiding other tiles where it can */
-function spot(S,k){const P=S.pond||(S.pond=[]);let best=null,bs=-1;
- for(let t=0;t<60;t++){const x=5+Math.random()*90,y=7+Math.random()*86,ex=(x-50)/25,ey=(y-50)/36;if(ex*ex+ey*ey<1)continue;
-  let d=1e9;for(const p of P){const dx=(p.x-x)/5.2,dy=(p.y-y)/12;d=Math.min(d,dx*dx+dy*dy)}
-  if(d>=1){best={x,y};break}if(d>bs){bs=d;best={x,y}}}
- if(!best)best={x:5+Math.random()*90,y:7+Math.random()*20};
- return{k,x:Math.round(best.x*10)/10,y:Math.round(best.y*10)/10,r:Math.round(Math.random()*76-38)}}
+/* where a thrown tile lands: a random free spot (0-85) on a grid around the compass, nudged and tilted a little.
+   Each spot holds one tile, so tiles never overlap; past 86 discards they go in the gaps between spots. */
+const POND_SPOTS=86;
+function spot(S,k){const P=S.pond||(S.pond=[]),used=new Set(P.map(p=>p.i)),free=[];
+ for(let i=0;i<POND_SPOTS;i++)if(!used.has(i))free.push(i);
+ let i=free.length?free[Math.floor(Math.random()*free.length)]:POND_SPOTS;if(!free.length)while(used.has(i))i++;
+ const r2=()=>Math.round((Math.random()*2-1)*100)/100;return{k,i,jx:r2(),jy:r2(),r:Math.round(Math.random()*16-8)}}
 function discard(S,s,k){if(!take(S.hands[s],k))return false;S.disc[s].push(k);(S.pond||(S.pond=[])).push(spot(S,k));S.lastDisc={k,from:s};S.drawn=null;log(S,s,'discarded '+tname(k));
  const elig={};for(let i=1;i<4;i++){const t=(s+i)%4,o=claimOpts(S,t);if(o.length)elig[t]=o}
  if(Object.keys(elig).length){S.stage='claim';S.claim={elig,resp:{},until:Date.now()+CLAIM_MS}}else drawT(S,(s+1)%4,false);return true}
@@ -251,10 +251,19 @@ function plate(s,pos){const sw=seatWind(S,s),n=S.hands?S.hands[s].length:0;
  <div class="sc">${S.scores[s]} pts · ${n} in hand</div><div class="backs">${BACK.repeat(n)}</div><div class="melds">${meldsHTML(s)}</div></div>`}
 let dropTot=null,dropHand=null,dropNow=false,riseSeen='';
 function dropCheck(){const tot=S.disc.reduce((a,d)=>a+d.length,0);dropNow=dropHand===S.hand&&tot>dropTot&&!!S.lastDisc;dropTot=tot;dropHand=S.hand}
+/* spot grids: [columns, rows, first..last excluded column, first..last excluded row] (the compass sits in the excluded block) */
+const PHONE=matchMedia('(max-width:760px) and (max-aspect-ratio:1/1)'),GRID_DESK=[14,7,5,8,2,4],GRID_PHONE=[10,11,3,6,3,7];
+function spotXY(p){if(typeof p.i!=='number')return{x:+p.x||50,y:+p.y||50};
+ const [C,Rw,c0,c1,r0,r1]=PHONE.matches?GRID_PHONE:GRID_DESK;let list=spotXY[C];
+ if(!list){list=spotXY[C]=[];for(let r=0;r<Rw;r++)for(let c=0;c<C;c++)if(!(c>=c0&&c<=c1&&r>=r0&&r<=r1))list.push([c,r])}
+ let c,r;const n=list.length;if(p.i<n){[c,r]=list[p.i]}else{const q=list[(p.i-n)%n];c=Math.min(C-1.5,q[0]+.5);r=Math.min(Rw-1.5,q[1]+.5)}
+ const jx=Math.max(-1,Math.min(1,+p.jx||0)),jy=Math.max(-1,Math.min(1,+p.jy||0));
+ return{x:(c+.5+jx*.13)/C*100,y:(r+.5+jy*.09)/Rw*100}}
 function pondHTML(base){const P=S.pond||[],n=P.length,claim=S.stage==='claim'&&S.lastDisc,ld=S.lastDisc;
  const from=ld?(ld.from-base+4)%4:0,fx=[0,520,0,-520][from],fy=[560,0,-560,0][from];
- return `<div class="pond" aria-label="Discarded tiles">${P.map((p,i)=>{const last=i===n-1&&ld&&p.k===ld.k;
-  return `<span class="t pt${last&&claim?' last':''}${last&&dropNow?' land':''}" role="img" aria-label="${tname(p.k)}" title="${tname(p.k)}" style="left:${+p.x||0}%;top:${+p.y||0}%;--r:${+p.r||0}deg${last?`;--fx:${fx}%;--fy:${fy}%`:''}">${FACE[p.k]||''}</span>`}).join('')}</div>`}
+ return `<div class="pond" aria-label="Discarded tiles">${P.map((p,i)=>{const last=i===n-1&&ld&&p.k===ld.k,xy=spotXY(p),r=Math.max(-10,Math.min(10,+p.r||0));
+  return `<span class="t pt${last&&claim?' last':''}${last&&dropNow?' land':''}" role="img" aria-label="${tname(p.k)}" title="${tname(p.k)}" style="left:${xy.x.toFixed(2)}%;top:${xy.y.toFixed(2)}%;--r:${r}deg${last?`;--fx:${fx}%;--fy:${fy}%`:''}">${FACE[p.k]||''}</span>`}).join('')}</div>`}
+PHONE.addEventListener('change',()=>{if(S)render()});
 function pool(s,cls){const last=S.lastDisc&&S.lastDisc.from===s&&S.stage==='claim',n=S.disc[s].length,drop=dropNow&&S.lastDisc.from===s&&S.disc[s][n-1]===S.lastDisc.k;
  return `<div class="pool ${cls}">${S.disc[s].map((k,i)=>tile(k,(last&&i===n-1?'last ':'')+(drop&&i===n-1?'drop':''))).join('')}</div>`}
 /* the four walls: 68 stacks, two high, 17 per seat; the dealer's wall is used last */
@@ -314,7 +323,7 @@ function render(){if(!S)return;if(drag&&drag.on){drag.later=true;return}const me
  const ld=S.stage==='claim'&&S.lastDisc?`<div class="ld">${tile(S.lastDisc.k)}</div>`:'';
  b.innerHTML=plate(at(2),'top')+plate(at(3),'left')+plate(at(1),'right')+
   `<div class="mid"><div class="court">${wallSide(at(2),2)}${wallSide(at(3),3)}<div class="in">${pondHTML(base)}
-  <div class="ctr">${dialHTML(base)}<span class="msg"><b>${S.wall.length}</b> tiles left · ${WN[S.wind]} round, hand ${S.hand+1}</span>${ld}</div></div>${wallSide(at(1),1)}${wallSide(at(0),0)}</div></div>
+  <div class="ctr">${dialHTML(base)}<span class="msg"><b>${S.wall.length}</b> tiles left<br>${WN[S.wind]} round · hand ${S.hand+1}</span></div></div>${wallSide(at(1),1)}${wallSide(at(0),0)}</div></div>
   <div class="me">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span><span class="dragtip msg">Drag tiles to rearrange</span>${myOrder&&myOrder.key===orderKey()?'<button class="btn gh sm" id="sortBtn">Sort</button>':''}</div>`:''}
   <div class="acts">${S.phase==='play'?actionsHTML(me):''}</div>${hand}</div>`+(S.phase==='end'?resultHTML(me):'');
  $('#log').innerHTML=S.log.filter(l=>!/^discarded /.test(l.m)).map(l=>`<span>${l.s>=0?esc(nameOf(l.s))+' ':''}${esc(l.m)}</span>`).join('');
@@ -329,14 +338,9 @@ setInterval(tick,500);
    under the header, so nothing is cut off and nobody needs to zoom. Phones keep full size and may scroll down. */
 function fit(){const g=$('#game'),box=$('#fit'),st=box&&box.firstElementChild;if(!st||g.hidden)return;
  const cs=getComputedStyle(g),aw=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(aw<=0)return;
- const ah=innerHeight-$('.bar').offsetHeight-parseFloat(cs.paddingTop)-30,layH=w=>{st.style.width=w+'px';return st.offsetHeight};
- let w=Math.min(1180,aw),s=1;st.style.setProperty('--hb','1');
- if(!matchMedia('(max-width:760px)').matches){s=Math.min(1,ah/layH(w));
-  /* when the table has to shrink, lay it out wider and give the hand bigger tiles, so your own tiles stay large on screen */
-  for(let i=0;i<2&&s<1;i++){const t=Math.max(s,.35);st.style.setProperty('--hb',Math.min(1.45,1/t).toFixed(3));w=Math.min(1400,aw/t);s=Math.min(1,ah/layH(w),aw/w)}}
- else layH(w);
- s=Math.max(.35,s);const h=st.offsetHeight;
- st.style.transform=s<1?`scale(${s})`:'';box.style.width=(w*s)+'px';box.style.height=(h*s)+'px'}
+ const W=st.offsetWidth,H=st.offsetHeight,ah=innerHeight-$('.bar').offsetHeight-parseFloat(cs.paddingTop)-26;
+ let s=PHONE.matches?Math.min(aw/W,1.25):Math.min(aw/W,ah/H,1.35);s=Math.max(.3,s);
+ st.style.transform=`scale(${s})`;box.style.width=(W*s)+'px';box.style.height=(H*s)+'px'}
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit());ro.observe($('#fit').firstElementChild);ro.observe($('#game'))}
 window.addEventListener('resize',fit);
 /* drag to rearrange: press a tile and slide it; works with mouse and touch. Shift+arrow keys move the focused tile. */

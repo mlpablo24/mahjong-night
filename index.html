@@ -299,6 +299,79 @@ button.t.sel{filter:drop-shadow(0 14px 10px #0009)}
  .acts{min-height:142px;align-content:center;gap:6px}.acts .btn{padding:0 12px}.acts .t{--w:15px}.acts .msg{font-size:14px;line-height:1.35}
  .pl{position:relative}.pl .dl{position:absolute;top:-9px;right:-6px;box-shadow:0 2px 6px #0008}
  .rh{--w:26px}.rh>span.hs{flex-wrap:wrap;justify-content:center;row-gap:calc(var(--w)*.7)}.rh .melds{--w:22px!important}}
+
+/* ================= Look A: lacquer & gold, on a table with fixed proportions =================
+   The stage is always 1200x760 (420x880 on phones); app.js scales it as one picture to fit the window,
+   so nothing on the table can grow and stretch it as the game goes on. Every area has a set place and size. */
+body{font-family:'Manrope',Sora,sans-serif;background:radial-gradient(70% 60% at 50% 32%,#4a1a1c 0%,#220a0d 58%,#0f0406 100%) fixed}
+h1,h2,h3,.who b,.lob h2,.ov h2,.gbox h2{font-family:'Marcellus',serif;font-weight:400;letter-spacing:.01em}
+.bar{background:linear-gradient(180deg,#140507,#14050700)}
+.bar h1{font-size:24px}
+.btn{background:linear-gradient(180deg,#ffe29a,#e9b949 55%,#b9832a);color:#2a1406;box-shadow:inset 0 1px 0 #fff8,0 3px 0 #7a5214,0 8px 16px #0008}
+.btn.gh{background:#ffffff0d;color:#f6ead2;border:1px solid #f1cf7a66;box-shadow:inset 0 1px 0 #ffffff1a,0 3px 0 #0007}
+.card{border-color:#f1cf7a33}
+.lantern{position:fixed;top:0;width:36px;height:150px;pointer-events:none;z-index:0;display:none}
+.lantern::before{content:"";position:absolute;left:17px;top:0;width:2px;height:96px;background:#e9b94966}
+.lantern::after{content:"";position:absolute;left:0;top:94px;width:36px;height:46px;border-radius:45%;background:radial-gradient(circle at 50% 40%,#ffd88a,#d9452b 55%,#7a1410);box-shadow:0 0 44px 12px #ff8a3a4d,inset 0 0 0 2px #e9b94988}
+.lantern.l1{left:22px}.lantern.l2{right:22px}.lantern.l2::before{height:126px}.lantern.l2::after{top:124px}
+@media(min-width:1500px){.lantern{display:block}}
+.fit>.stage{width:1200px}
+#board.board{display:block;width:1200px;height:760px;box-sizing:border-box;padding:0;border:24px solid transparent;border-radius:40px;
+ background:var(--noise) padding-box,radial-gradient(60% 55% at 50% 38%,#1f9a7c 0%,#0f6a55 48%,#08402f 88%) padding-box,
+  repeating-linear-gradient(97deg,#0000001a 0 1px,#0000 1px 5px,#ffffff08 5px 6px,#0000 6px 11px) border-box,linear-gradient(180deg,#7b2a1e,#4a1410 45%,#2a0908) border-box;
+ background-blend-mode:soft-light,normal,normal,normal;
+ box-shadow:inset 0 0 0 2px #f1cf7a,inset 0 0 0 5px #3a0d0a,inset 0 16px 34px #000c,inset 0 0 130px #000a,0 0 0 1px #f1cf7a66,0 18px 0 #1c0605,0 22px 0 #0d0303,0 40px 70px #000d}
+#board.board::before{inset:-24px;border-radius:40px;box-shadow:inset 0 0 0 3px #00000080,inset 0 0 0 5px #e9b94955,inset 0 2px 1px #ffb79055}
+#board.board::after{inset:10px;border-radius:22px;border:1.5px dashed #f6e7c02e}
+#board .pl{position:absolute;box-sizing:border-box;overflow:hidden;margin:0;padding:10px 12px;background:linear-gradient(180deg,#00000066,#00000033);border:1px solid #f1cf7a55;box-shadow:inset 0 1px 0 #ffffff22,0 12px 24px #0007;border-radius:14px;transform:none}
+#board .pl.on{border-color:#f1cf7a;box-shadow:0 0 0 2px #f1cf7a,0 0 26px #e9b94980}
+#board .pl.top{left:50%;top:10px;width:330px;height:124px;transform:translateX(-50%)}
+#board .pl.left{left:14px;top:150px;width:214px;height:200px}
+#board .pl.right{right:14px;top:150px;width:214px;height:200px}
+#board .pl .backs{--w:10px;flex-wrap:nowrap;overflow:hidden}
+#board .pl .melds{--w:17px;min-height:0;gap:6px;row-gap:12px;margin-top:4px}
+#board .pl.top .melds{--w:15px}
+#board .mid{position:absolute;left:240px;right:240px;top:142px;height:340px;margin:0;padding:0;transform:none}
+#board .court{height:100%;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:6px}
+#board .wall{--sw:12px}
+#board .in{height:auto;align-self:stretch;width:100%}
+#board .pt{--w:22px;box-shadow:inset 0 0 0 1px #fffdf4b0,inset 0 2px 1px #fff,inset 0 -2px 3px #9c875c55,0 2px 0 #e2d4b4,0 4px 0 #cbb994,0 5px 0 #8d7a54,0 6px 0 #1f7e5c,0 8px 0 #145a42,0 10px 8px #000a}
+#board .pt.last{box-shadow:0 0 0 2px #f1cf7a,0 0 16px 4px #e9b949b0,0 4px 0 #cbb994,0 8px 0 #145a42}
+#board .in .ctr{gap:4px}
+#board .dial{width:88px;height:88px}#board .dial::before{inset:8px}#board .dial .cw{font-size:12px;width:18px;height:18px}
+#board .cw.p0{bottom:9px;margin-left:-9px}#board .cw.p2{top:9px;margin-left:-9px}#board .cw.p1{right:9px;margin-top:-9px}#board .cw.p3{left:9px;margin-top:-9px}
+#board .needle::before{top:24px;margin-left:-5px;border-left-width:5px;border-right-width:5px;border-bottom-width:19px}
+#board .in .ctr .msg{font-size:12px;line-height:1.35;text-align:center;padding:3px 12px;border-radius:12px}
+#board .me{position:absolute;left:0;right:0;top:494px;bottom:0;margin:0;display:grid;grid-template-columns:auto auto;grid-template-areas:"who who" "acts acts" "mm hand";justify-content:center;align-content:start;align-items:end;gap:6px 0;perspective:none}
+#board .me>.who{grid-area:who;justify-self:center;min-height:30px}
+#board .me>.acts{grid-area:acts;min-height:46px;justify-self:center}
+#board .me>.mymelds{grid-area:mm;--w:30px;min-height:0;margin:0;flex-wrap:nowrap;align-self:end;padding-bottom:30px}
+#board .me>.mymelds:not(:empty){margin-right:22px}
+#board .me>.hand{grid-area:hand;--w:54px;min-height:0;flex-wrap:nowrap;padding:16px 18px 34px}
+#board>.lob{position:absolute;inset:0;overflow:auto;padding:24px;box-sizing:border-box}
+#board .ov{inset:0;overflow:auto;border-radius:16px}
+.d3 #board.board{transform:perspective(2200px) rotateX(6deg);transform-origin:50% 100%}
+.d3 #board .mid{transform:perspective(1400px) rotateX(22deg);transform-origin:50% 60%}
+.d3 #board .pl.top,.d3 #board .pl.left,.d3 #board .pl.right{transform:none}.d3 #board .pl.top{transform:translateX(-50%)}
+.d3 #board .hand{transform:perspective(900px) rotateX(12deg);transform-origin:50% 100%}
+@media(max-width:760px) and (max-aspect-ratio:1/1){
+ .fit>.stage{width:420px}
+ #board.board{width:420px;height:880px;border-width:12px;border-radius:26px}#board.board::before{inset:-12px;border-radius:26px}#board.board::after{inset:6px;border-radius:16px}
+ #board .pl{padding:8px;font-size:12px;border-radius:12px}
+ #board .pl.left{left:8px;top:8px;width:126px;height:118px}
+ #board .pl.top{left:141px;top:8px;width:126px;height:118px;transform:none}.d3 #board .pl.top{transform:none}
+ #board .pl.right{left:auto;right:8px;top:8px;width:126px;height:118px}
+ #board .pl .backs{display:none}
+ #board .pl .melds,#board .pl.top .melds{--w:10px;gap:4px;row-gap:8px}
+ #board .mid{left:4px;right:4px;top:136px;height:390px}
+ #board .wall{--sw:8px}
+ #board .pt{--w:17px}
+ #board .dial{width:76px;height:76px}#board .needle::before{top:20px;border-bottom-width:16px}
+ #board .me{top:534px;grid-template-columns:auto;grid-template-areas:"who" "acts" "mm" "hand";justify-items:center}
+ #board .me>.acts{min-height:96px;align-content:center}
+ #board .me>.mymelds{--w:22px;padding:0;min-height:30px;flex-wrap:wrap;justify-content:center}#board .me>.mymelds:not(:empty){margin:0}
+ #board .me>.hand{--w:46px;flex-wrap:wrap;justify-content:center;max-width:380px;row-gap:26px;padding:10px 6px 30px}
+}
 </style></head><body>
 <header class="bar"><h1><span class="t" id="logo"></span>Mahjong Night</h1>
  <span id="tinfo" class="row"></span>
@@ -417,7 +490,7 @@ button.t.sel{filter:drop-shadow(0 14px 10px #0009)}
  <section><h3>Honour key</h3><div class="ex" data-tiles="27,28,29,30|31,32,33"></div><p>East South West North · Red Green White</p></section>
 </aside>
 <section class="game" id="game" hidden>
- <div class="fit" id="fit"><div class="stage"><div class="board" id="board"></div><div class="fx" id="fx" aria-hidden="true"></div></div></div>
+ <div class="lantern l1" aria-hidden="true"></div><div class="lantern l2" aria-hidden="true"></div><div class="fit" id="fit"><div class="stage"><div class="board" id="board"></div><div class="fx" id="fx" aria-hidden="true"></div></div></div>
  <div class="log" id="log"></div>
  <p class="note" style="text-align:center" id="foot"></p>
 <p class="note privacy">No accounts and no tracking. Your name is kept in your own browser and only shared with the people at your table. Players connect directly, browser to browser (like a video call), so the people at a table can see each other’s internet address.</p>
