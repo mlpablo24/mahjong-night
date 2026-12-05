@@ -372,6 +372,23 @@ h1,h2,h3,.who b,.lob h2,.ov h2,.gbox h2{font-family:'Marcellus',serif;font-weigh
  #board .me>.mymelds{--w:22px;padding:0;min-height:30px;flex-wrap:wrap;justify-content:center}#board .me>.mymelds:not(:empty){margin:0}
  #board .me>.hand{--w:46px;flex-wrap:wrap;justify-content:center;max-width:380px;row-gap:26px;padding:10px 6px 30px}
 }
+/* your-turn signal */
+.ytb{display:inline-flex;align-items:center;gap:7px;margin-left:12px;padding:5px 18px 5px 14px;border-radius:999px;font:700 18px/1.2 Marcellus,serif;letter-spacing:.12em;text-transform:uppercase;color:#3a2405;background:linear-gradient(#ffe7a3,#e9b949 55%,#c98f22);box-shadow:0 0 0 1px #fff3c8 inset,0 2px 0 #8a5d12,0 0 18px #f1cf7acc;animation:ytpop .45s cubic-bezier(.2,.9,.3,1.3),ytglow 1.6s ease-in-out .45s infinite}
+.ytb::before{content:'';width:8px;height:8px;border-radius:50%;background:#7a1f12;box-shadow:0 0 6px #fff8}
+.ytflash{position:absolute;left:50%;top:50%;z-index:5;pointer-events:none;white-space:nowrap;font:400 64px/1 Marcellus,serif;letter-spacing:.14em;text-transform:uppercase;color:#ffe7a3;text-shadow:0 2px 0 #8a5d12,0 0 24px #f1cf7a,0 0 60px #e9b949,0 6px 18px #000c;opacity:0;animation:ytflash 1.6s ease-out forwards}
+@keyframes ytflash{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
+.ytb.call{background:linear-gradient(#fff1c4,#f3c86a 55%,#d99a2b)}
+@keyframes ytpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ytglow{50%{box-shadow:0 0 0 1px #fff3c8 inset,0 2px 0 #8a5d12,0 0 30px 4px #f1cf7a}}
+.me .hand{transition:filter .3s}
+.me:not(.myturn):not(.mycall) .hand{filter:brightness(.78) saturate(.8)}
+.me.myturn .hand{filter:drop-shadow(0 0 10px #f1cf7a) drop-shadow(0 0 22px #e9b94988)}
+.me.myturn .hand .t{cursor:pointer}
+.rimglow{position:absolute;inset:-30px;border-radius:46px;pointer-events:none;z-index:0;animation:rimglow 1.6s ease-in-out infinite}
+@media(max-width:760px) and (max-aspect-ratio:1/1){.rimglow{inset:-16px;border-radius:32px}}
+@keyframes rimglow{0%,100%{box-shadow:0 0 0 2px #f1cf7a,0 0 26px 6px #e9b94966}50%{box-shadow:0 0 0 3px #ffe39a,0 0 48px 14px #f1cf7aaa}}
+@media(prefers-reduced-motion:reduce){.ytb,.rimglow{animation:none}.ytflash{animation-duration:2.4s}}
+@media(max-width:760px) and (max-aspect-ratio:1/1){.ytb{font-size:14px;padding:4px 12px;margin-left:6px}.ytflash{font-size:38px}}
 </style></head><body>
 <header class="bar"><h1><span class="t" id="logo"></span>Mahjong Night</h1>
  <span id="tinfo" class="row"></span>

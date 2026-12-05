@@ -320,11 +320,13 @@ function render(){if(!S)return;if(drag&&drag.on){drag.later=true;return}const me
  let hand='';if(me>=0){const can=S.phase==='play'&&S.turn===me&&S.stage==='discard'&&!pending;
   const rk=S.hand+'-'+S.wall.length+'-'+S.turn,rise=S.drawn!=null&&S.turn===me&&rk!==riseSeen;if(rise)riseSeen=rk;
   hand=`<div class="melds mymelds">${meldsHTML(me)}</div><div class="hand" role="group" aria-label="Your hand">${handOrder(me).map((x,i)=>`<button class="t ${i===sel?'sel':''} ${x.n?'new':''} ${x.n&&rise?'rise':''}${dl(i)}" data-h="${i}" data-k="${x.k}" aria-label="${tname(x.k)}${x.n?', just drawn':''}" title="${tname(x.k)}"${can?'':'tabindex="-1"'}>${FACE[x.k]}</button>`).join('')}</div>`}
+ const myT=me>=0&&S.phase==='play'&&S.turn===me&&S.stage==='discard',myC=me>=0&&S.phase==='play'&&!!(S.claim&&S.claim.elig&&S.claim.elig[me]&&!(me in S.claim.resp));
+ const ytk=myT?S.hand+'-'+S.wall.length+'-'+(S.melds[me]||[]).length:'',ytf=myT&&ytk!==ytSeen;if(myT)ytSeen=ytk;b.classList.toggle('myturn',myT);document.title=(myT?'▶ Your turn · ':myC?'▶ Your call · ':'')+'Mahjong Night';
  const ld=S.stage==='claim'&&S.lastDisc?`<div class="ld">${tile(S.lastDisc.k)}</div>`:'';
- b.innerHTML=plate(at(2),'top')+plate(at(3),'left')+plate(at(1),'right')+
-  `<div class="mid"><div class="court">${wallSide(at(2),2)}${wallSide(at(3),3)}<div class="in">${pondHTML(base)}
+ b.innerHTML=(myT?'<i class="rimglow"></i>':'')+plate(at(2),'top')+plate(at(3),'left')+plate(at(1),'right')+
+  `<div class="mid"><div class="court">${wallSide(at(2),2)}${wallSide(at(3),3)}<div class="in">${pondHTML(base)}${ytf?'<div class="ytflash" aria-hidden="true">Your turn</div>':''}
   <div class="ctr">${dialHTML(base)}<span class="msg"><b>${S.wall.length}</b> tiles left<br>${WN[S.wind]} round · hand ${S.hand+1}</span></div></div>${wallSide(at(1),1)}${wallSide(at(0),0)}</div></div>
-  <div class="me">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span><span class="dragtip msg">Drag tiles to rearrange</span>${myOrder&&myOrder.key===orderKey()?'<button class="btn gh sm" id="sortBtn">Sort</button>':''}</div>`:''}
+  <div class="me${myT?' myturn':''}${myC?' mycall':''}">${me>=0?`<div class="who"><span class="wd">${WCH[seatWind(S,me)]}</span><b>You</b>${me===S.dealer?'<i class="dl">Dealer</i>':''}<span class="msg">· ${S.scores[me]} pts</span>${myT?'<span class="ytb" role="status">Your turn</span>':myC?'<span class="ytb call" role="status">Your call</span>':'<span class="dragtip msg">Drag tiles to rearrange</span>'}${myOrder&&myOrder.key===orderKey()?'<button class="btn gh sm" id="sortBtn">Sort</button>':''}</div>`:''}
   <div class="acts">${S.phase==='play'?actionsHTML(me):''}</div>${hand}</div>`+(S.phase==='end'?resultHTML(me):'');
  $('#log').innerHTML=S.log.filter(l=>!/^discarded /.test(l.m)).map(l=>`<span>${l.s>=0?esc(nameOf(l.s))+' ':''}${esc(l.m)}</span>`).join('');
  tick();fit()}
@@ -336,6 +338,7 @@ function tick(){const cd=$('#cd');if(cd&&S&&S.claim)cd.textContent=Math.max(0,Ma
 setInterval(tick,500);
 /* fit the table to the window: lay the stage out at up to 1180px wide (1400px when shrunk), then scale it down until it fits
    under the header, so nothing is cut off and nobody needs to zoom. Phones keep full size and may scroll down. */
+let ytSeen='';
 function fit(){const g=$('#game'),box=$('#fit'),st=box&&box.firstElementChild;if(!st||g.hidden)return;
  const cs=getComputedStyle(g),aw=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(aw<=0)return;
  const W=st.offsetWidth,H=st.offsetHeight,ah=innerHeight-$('.bar').offsetHeight-parseFloat(cs.paddingTop)-26;
@@ -478,7 +481,7 @@ function sounds(){const n=sig(),p=prevSig;prevSig=n;if(!p||p.key!==n.key){if(n.p
  if(n.res&&!p.res)return sfx(n.res==='me'?'win':'lose');
  const mk=n.ml!==p.ml?meldKind(n.ml,p.ml):null;if(mk)sfx(mk);else if(n.disc>p.disc)sfx('discard');
  if(n.myclaim&&!p.myclaim)sfx('ping',.15);
- if(n.myturn&&!p.myturn){sfx('draw',.2);sfx('turn',.5)}}
+ if(n.myturn&&!p.myturn){sfx('draw',.2);sfx('turn',.5);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}}
 /* sound panel */
 function syncSnd(){$('#sndOnIn').checked=sndOn;$('#voiceIn').checked=voices;$('#volIn').value=vol;document.querySelectorAll('input[name=pack]').forEach(r=>r.checked=r.value===pack);
  $('#sndBtn').textContent=sndOn?'Sound':'Sound off';try{localStorage.setItem('mjsnd',sndOn?'1':'0');localStorage.setItem('mjpack',pack);localStorage.setItem('mjvoice',voices?'1':'0');localStorage.setItem('mjvol',vol)}catch(e){}
